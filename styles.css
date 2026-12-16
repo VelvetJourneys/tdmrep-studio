@@ -102,6 +102,19 @@ select, input { font-family: inherit; }
 
 .is-hidden { display: none !important; }
 [hidden] { display: none !important; }
+
+/* Paddle.js v2 Overlay Checkout — full-viewport sizing under strict zero-unsafe-inline CSP */
+iframe.paddle-frame-overlay,
+iframe[name^="paddle_frame"],
+.paddle-frame-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  border: 0 !important;
+  z-index: 2147483647 !important;
+  background: rgba(8, 10, 14, 0.72) !important;
+}
 .visually-hidden {
   position: absolute !important;
   width: 1px; height: 1px;
