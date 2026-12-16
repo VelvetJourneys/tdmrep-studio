@@ -13,6 +13,8 @@
      ============================================================ */
   const CONFIG = {
     PRO_CHECKOUT_URL: 'https://destinations.velvetjourneys.online/work-with-me/#tdmrep-pro',
+    PADDLE_CLIENT_TOKEN: 'live_0185e07a62d266ee62a71af6c64',
+    PADDLE_PRICE_ID: 'pri_01ma03c4h771v2p2tj2acabw9w',
     FREE_FIX_LIMIT: 2,
     BRAND_URL: 'https://destinations.velvetjourneys.online/work-with-me/',
     TDM_NS: 'http://www.w3.org/ns/tdmrep/',
@@ -2388,9 +2390,61 @@
     el('pdf-inject').addEventListener('click', function () { injectSingle('pdf'); });
     el('epub-inject').addEventListener('click', function () { injectSingle('epub'); });
 
+    let paddleReady = false;
+    function launchPaddleOverlay() {
+      if (!window.Paddle || !window.Paddle.Checkout) return;
+      if (!paddleReady) {
+        window.Paddle.Initialize({
+          token: CONFIG.PADDLE_CLIENT_TOKEN,
+          eventCallback: function (ev) {
+            if (ev && ev.name === 'checkout.completed') {
+              toast('Payment confirmed! Your Pro license key will be emailed shortly (or contact contact@velvetjourneys.online).', 'ok');
+            }
+          },
+        });
+        paddleReady = true;
+      }
+      window.Paddle.Checkout.open({
+        items: [{ priceId: CONFIG.PADDLE_PRICE_ID, quantity: 1 }],
+        settings: {
+          displayMode: 'overlay',
+          theme: state.theme === 'light' ? 'light' : 'dark',
+          locale: state.lang || 'en',
+        },
+      });
+    }
+
+    function openPaddleCheckout() {
+      if (window.Paddle && window.Paddle.Checkout) {
+        launchPaddleOverlay();
+        return;
+      }
+      const existing = document.getElementById('paddle-v2-sdk');
+      if (existing) {
+        existing.addEventListener('load', launchPaddleOverlay, { once: true });
+        return;
+      }
+      const s = document.createElement('script');
+      s.id = 'paddle-v2-sdk';
+      s.src = 'https://cdn.paddle.com/paddle/v2/paddle.js';
+      s.async = true;
+      s.addEventListener('load', launchPaddleOverlay, { once: true });
+      s.addEventListener('error', function () {
+        toast('Unable to load Paddle checkout — opening studio page.', 'err');
+        window.open(CONFIG.PRO_CHECKOUT_URL, '_blank', 'noopener');
+      }, { once: true });
+      document.head.appendChild(s);
+    }
+
     // pro modal
     el('unlock-btn').addEventListener('click', function () { el('pro-modal').showModal(); });
     el('pro-close').addEventListener('click', function () { el('pro-modal').close(); });
+    el('pro-buy').addEventListener('click', function (e) {
+      if (!CONFIG.PADDLE_CLIENT_TOKEN || !CONFIG.PADDLE_PRICE_ID) return;
+      e.preventDefault();
+      el('pro-modal').close();
+      openPaddleCheckout();
+    });
     el('license-activate').addEventListener('click', async function () {
       const key = el('license-input').value;
       const ok = await validateLicenseKey(key);
