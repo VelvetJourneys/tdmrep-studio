@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <meta name="description" content="TDMRep AI Opt-Out Studio — 100% browser-local PDF XMP & EPUB 3 TDM opt-out injector. EU AI Act Art. 53 · W3C TDM Reservation Protocol.">
+  <title>TDMRep AI Opt-Out Studio — Velvet Studio</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to content</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
+        <path d="M12 2l8 4v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6l8-4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="brand-text">
+        <h1 class="brand-title" data-i18n="app.name">TDMRep AI Opt-Out Studio</h1>
+        <span class="brand-sub" data-i18n="app.sub">EU AI Act Art. 53 · W3C TDMRep</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <span class="pill pill-privacy" data-i18n="app.local">100% Browser-Local · Zero Upload</span>
+      <span id="free-badge" class="pill pill-free" data-i18n="app.free" data-i18n-args="{n}">
+        Free Fixes: 2 / 2 left
+      </span>
+      <span id="pro-badge" class="pill pill-pro is-hidden" data-i18n="app.pro">PRO LICENSED</span>
+      <button id="unlock-btn" class="btn btn-accent btn-sm" data-i18n="app.unlock">Unlock Pro ($29)</button>
+      <button id="deactivate-btn" class="btn btn-ghost btn-sm is-hidden" data-i18n="app.deactivate">Deactivate</button>
+      <label class="ctrl">
+        <span class="ctrl-label" data-i18n="app.lang">Language</span>
+        <select id="lang-select" class="select" aria-label="Language">
+          <option value="en">English</option>
+          <option value="de">Deutsch</option>
+          <option value="fr">Français</option>
+          <option value="es">Español</option>
+          <option value="it">Italiano</option>
+          <option value="pl">Polski</option>
+        </select>
+      </label>
+      <button id="theme-toggle" class="btn btn-ghost btn-icon" aria-label="Toggle theme" title="Toggle theme" data-i18n-attr="title|app.theme;aria-label|app.theme">
+        <span class="theme-sun" aria-hidden="true">☀</span><span class="theme-moon" aria-hidden="true">☾</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Studio tools">
+    <button id="tab-btn-pdf" class="tab" role="tab" aria-selected="true" aria-controls="tab-pdf" tabindex="0" data-i18n="tab.pdf">PDF XMP Guard &amp; Injector</button>
+    <button id="tab-btn-epub" class="tab" role="tab" aria-selected="false" aria-controls="tab-epub" tabindex="-1" data-i18n="tab.epub">EPUB 3 TDMRep Injector</button>
+    <button id="tab-btn-web" class="tab" role="tab" aria-selected="false" aria-controls="tab-web" tabindex="-1" data-i18n="tab.web">Website .well-known &amp; Policy Kit</button>
+  </nav>
+
+  <main id="main" class="content">
+    <!-- ============ TAB 1: PDF ============ -->
+    <section id="tab-pdf" class="panel" role="tabpanel" aria-labelledby="tab-btn-pdf" tabindex="0">
+      <div class="panel-head">
+        <h2 data-i18n="pdf.title">PDF XMP TDMRep Inspector &amp; Injector</h2>
+        <p class="panel-sub" data-i18n="pdf.subtitle">Audit a PDF against the W3C TDM Reservation Protocol, then patch a real XMP packet with a clean ISO 32000-1 incremental update — no upload, no page loss.</p>
+      </div>
+
+      <div class="dropzone" id="pdf-dropzone" tabindex="0" role="button" aria-label="Drop PDF or click to browse">
+        <svg class="dz-icon" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" focusable="false">
+          <path d="M14 2H7a2 2 0 00-2 2v16a2 2 0 002 2h10a2 2 0 002-2V7l-5-5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M14 2v5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>
+        <p class="dz-label" data-i18n="pdf.drop.label">Drop a .pdf here or click to browse</p>
+        <p class="dz-hint" data-i18n="pdf.drop.hint">Single file in Free mode · up to 500 files batch in Pro</p>
+        <input type="file" id="pdf-file-input" accept=".pdf,application/pdf" multiple class="visually-hidden">
+      </div>
+
+      <div class="demo-row">
+        <button id="demo-missing" class="btn btn-outline btn-sm" data-i18n="pdf.demo.missing">Load Missing-TDMRep PDF Demo</button>
+        <button id="demo-pdfa" class="btn btn-outline btn-sm" data-i18n="pdf.demo.pdfa">Load PDF/A Demo</button>
+        <button id="demo-encrypted" class="btn btn-outline btn-sm" data-i18n="pdf.demo.encrypted">Load Encrypted PDF Demo</button>
+      </div>
+
+      <div class="filebar" id="pdf-filebar" hidden>
+        <div class="filebar-meta">
+          <span class="file-name" id="pdf-file-name"></span>
+          <span class="file-stat" id="pdf-file-size"></span>
+          <span class="file-stat" id="pdf-file-version"></span>
+        </div>
+        <button id="pdf-clear" class="btn btn-ghost btn-sm" data-i18n="common.clear">Clear</button>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3 data-i18n="pdf.audit.title">7-Point TDMRep Audit</h3>
+          <ul class="checklist" id="pdf-checks">
+            <li class="check" id="pdf-check-encrypt">
+              <span class="check-status" id="pdf-status-encrypt"></span>
+              <div class="check-body">
+                <span class="check-title" data-i18n="pdf.check.encrypt">Encryption</span>
+                <span class="check-detail" id="pdf-detail-encrypt"></span>
+              </div>
+            </li>
+            <li class="check" id="pdf-check-xmp">
+              <span class="check-status" id="pdf-status-xmp"></span>
+              <div class="check-body">
+                <span class="check-title" data-i18n="pdf.check.xmp">XMP Metadata Stream</span>
+                <span class="check-detail" id="pdf-detail-xmp"></span>
+              </div>
+            </li>
+            <li class="check" id="pdf-check-reservation">
+              <span class="check-status" id="pdf-status-reservation"></span>
+              <div class="check-body">
+                <span class="check-title" data-i18n="pdf.check.reservation">tdm:reservation</span>
+                <span class="check-detail" id="pdf-detail-reservation"></span>
+              </div>
+            </li>
+            <li class="check" id="pdf-check-policy">
+              <span class="check-status" id="pdf-status-policy"></span>
+              <div class="check-body">
+                <span class="check-title" data-i18n="pdf.check.policy">tdm:policy URL</span>
+                <span class="check-detail" id="pdf-detail-policy"></span>
+              </div>
+            </li>
+            <li class="check" id="pdf-check-pdfa">
+              <span class="check-status" id="pdf-status-pdfa"></span>
+              <div class="check-body">
+                <span class="check-title" data-i18n="pdf.check.pdfa">PDF/A Extension Schema</span>
+                <span class="check-detail" id="pdf-detail-pdfa"></span>
+              </div>
+            </li>
+            <li class="check" id="pdf-check-size">
+              <span class="check-status" id="pdf-status-size"></span>
+              <div class="check-body">
+                <span class="check-title" data-i18n="pdf.check.size">File Size &amp; Version</span>
+                <span class="check-detail" id="pdf-detail-size"></span>
+              </div>
+            </li>
+            <li class="check check-verdict" id="pdf-check-verdict">
+              <span class="check-status" id="pdf-status-verdict"></span>
+              <div class="check-body">
+                <span class="check-title" data-i18n="pdf.check.verdict">EU AI Act Art. 53 Readiness</span>
+                <span class="check-detail" id="pdf-detail-verdict"></span>
+              </div>
+            </li>
+          </ul>
+          <div class="xmp-preview" id="pdf-xmp-preview" hidden>
+            <h4 data-i18n="pdf.xmp.preview">XMP preview</h4>
+            <pre id="pdf-xmp-text" class="codeblock"></pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="pdf.inject.title">Inject TDMRep XMP</h3>
+          <div class="field">
+            <label class="field-label" for="pdf-reservation" data-i18n="pdf.inject.reservation">Reservation</label>
+            <select id="pdf-reservation" class="select">
+              <option value="1" data-i18n="pdf.inject.opt1">1 — Opt-out (reserve all TDM &amp; AI training)</option>
+              <option value="0" data-i18n="pdf.inject.opt0">0 — Open</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="pdf-policy" data-i18n="pdf.inject.policy">Policy URL</label>
+            <input type="text" id="pdf-policy" class="input" autocomplete="off" spellcheck="false"
+                   data-i18n-attr="placeholder|pdf.inject.policy.ph" placeholder="https://example.com/tdm-policy.html">
+            <span class="field-hint" id="pdf-policy-hint"></span>
+          </div>
+          <label class="checkbox">
+            <input type="checkbox" id="pdf-pdfa-ext">
+            <span data-i18n="pdf.inject.pdfa">Auto-include PDF/A Extension Schema</span>
+          </label>
+          <div class="actions">
+            <button id="pdf-inject" class="btn btn-primary btn-lg" data-i18n="pdf.inject.btn">Inject &amp; Download</button>
+          </div>
+          <div class="result-strip" id="pdf-result" hidden>
+            <span class="result-label" data-i18n="pdf.inject.before">Before:</span>
+            <span class="pill pill-fail" id="pdf-result-before"></span>
+            <span class="result-arrow" aria-hidden="true">→</span>
+            <span class="result-label" data-i18n="pdf.inject.after">After:</span>
+            <span class="pill pill-pass" id="pdf-result-after"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TAB 2: EPUB ============ -->
+    <section id="tab-epub" class="panel" role="tabpanel" aria-labelledby="tab-btn-epub" tabindex="0" hidden>
+      <div class="panel-head">
+        <h2 data-i18n="epub.title">EPUB 3 TDMRep Injector</h2>
+        <p class="panel-sub" data-i18n="epub.subtitle">Inspect the OCF container &amp; content.opf, then inject the tdm:reservation / tdm:policy meta properties and repackage a valid EPUB 3 with the uncompressed mimetype entry first.</p>
+      </div>
+
+      <div class="dropzone" id="epub-dropzone" tabindex="0" role="button" aria-label="Drop EPUB or click to browse">
+        <svg class="dz-icon" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" focusable="false">
+          <path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        </svg>
+        <p class="dz-label" data-i18n="epub.drop.label">Drop a .epub here or click to browse</p>
+        <p class="dz-hint" data-i18n="epub.drop.hint">Single file in Free mode · batch ZIP in Pro</p>
+        <input type="file" id="epub-file-input" accept=".epub,application/epub+zip" multiple class="visually-hidden">
+      </div>
+
+      <div class="demo-row">
+        <button id="demo-epub" class="btn btn-outline btn-sm" data-i18n="epub.demo">Load Demo EPUB 3</button>
+      </div>
+
+      <div class="filebar" id="epub-filebar" hidden>
+        <div class="filebar-meta">
+          <span class="file-name" id="epub-file-name"></span>
+          <span class="file-stat" id="epub-file-size"></span>
+        </div>
+        <button id="epub-clear" class="btn btn-ghost btn-sm" data-i18n="common.clear">Clear</button>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3 data-i18n="epub.audit.title">EPUB 3 TDMRep Audit</h3>
+          <ul class="checklist" id="epub-checks">
+            <li class="check" id="epub-check-mimetype">
+              <span class="check-status" id="epub-status-mimetype"></span>
+              <div class="check-body">
+                <span class="check-title" data-i18n="epub.check.mimetype">mimetype entry (first, uncompressed)</span>
+                <span class="check-detail" id="epub-detail-mimetype"></span>
+              </div>
+            </li>
+            <li class="check" id="epub-check-container">
+              <span class="check-status" id="epub-status-container"></span>
+              <div class="check-body">
+                <span class="check-title" data-i18n="epub.check.container">META-INF/container.xml</span>
+                <span class="check-detail" id="epub-detail-container"></span>
+              </div>
+            </li>
+            <li class="check" id="epub-check-opf">
+              <span class="check-status" id="epub-status-opf"></span>
+              <div class="check-body">
+                <span class="check-title" data-i18n="epub.check.opf">content.opf found &amp; valid</span>
+                <span class="check-detail" id="epub-detail-opf"></span>
+              </div>
+            </li>
+            <li class="check" id="epub-check-reservation">
+              <span class="check-status" id="epub-status-reservation"></span>
+              <div class="check-body">
+                <span class="check-title" data-i18n="epub.check.reservation">tdm:reservation meta</span>
+                <span class="check-detail" id="epub-detail-reservation"></span>
+              </div>
+            </li>
+            <li class="check" id="epub-check-policy">
+              <span class="check-status" id="epub-status-policy"></span>
+              <div class="check-body">
+                <span class="check-title" data-i18n="epub.check.policy">tdm:policy meta</span>
+                <span class="check-detail" id="epub-detail-policy"></span>
+              </div>
+            </li>
+            <li class="check check-verdict" id="epub-check-verdict">
+              <span class="check-status" id="epub-status-verdict"></span>
+              <div class="check-body">
+                <span class="check-title" data-i18n="epub.check.verdict">EU AI Act Art. 53 Readiness</span>
+                <span class="check-detail" id="epub-detail-verdict"></span>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3 data-i18n="epub.inject.title">Inject TDMRep Meta</h3>
+          <div class="field">
+            <label class="field-label" for="epub-reservation" data-i18n="epub.inject.reservation">Reservation</label>
+            <select id="epub-reservation" class="select">
+              <option value="1" data-i18n="epub.inject.opt1">1 — Opt-out (reserve all TDM &amp; AI training)</option>
+              <option value="0" data-i18n="epub.inject.opt0">0 — Open</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="epub-policy" data-i18n="epub.inject.policy">Policy URL</label>
+            <input type="text" id="epub-policy" class="input" autocomplete="off" spellcheck="false"
+                   data-i18n-attr="placeholder|epub.inject.policy.ph" placeholder="https://example.com/tdm-policy.html">
+            <span class="field-hint" id="epub-policy-hint"></span>
+          </div>
+          <div class="actions">
+            <button id="epub-inject" class="btn btn-primary btn-lg" data-i18n="epub.inject.btn">Inject &amp; Download</button>
+          </div>
+          <div class="result-strip" id="epub-result" hidden>
+            <span class="result-label" data-i18n="epub.inject.before">Before:</span>
+            <span class="pill pill-fail" id="epub-result-before"></span>
+            <span class="result-arrow" aria-hidden="true">→</span>
+            <span class="result-label" data-i18n="epub.inject.after">After:</span>
+            <span class="pill pill-pass" id="epub-result-after"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ TAB 3: WEBSITE ============ -->
+    <section id="tab-web" class="panel" role="tabpanel" aria-labelledby="tab-btn-web" tabindex="0" hidden>
+      <div class="panel-head">
+        <h2 data-i18n="web.title">Website .well-known &amp; Policy Kit</h2>
+        <p class="panel-sub" data-i18n="web.subtitle">Generate the W3C TDMRep JSON, a human- &amp; machine-readable policy page, and server headers. 100% free — nothing to unlock.</p>
+      </div>
+
+      <div class="card">
+        <div class="form-grid">
+          <div class="field">
+            <label class="field-label" for="web-publisher" data-i18n="web.publisher">Publisher name</label>
+            <input type="text" id="web-publisher" class="input" autocomplete="off">
+          </div>
+          <div class="field">
+            <label class="field-label" for="web-domain" data-i18n="web.domain">Website domain</label>
+            <input type="text" id="web-domain" class="input" autocomplete="off" spellcheck="false"
+                   data-i18n-attr="placeholder|web.domain.ph" placeholder="https://example.com">
+          </div>
+          <div class="field">
+            <label class="field-label" for="web-email" data-i18n="web.email">Contact email</label>
+            <input type="email" id="web-email" class="input" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="field">
+            <label class="field-label" for="web-mode" data-i18n="web.mode">Opt-out mode</label>
+            <select id="web-mode" class="select">
+              <option value="1" data-i18n="web.mode.optout">Reservation = 1 (opt-out)</option>
+              <option value="0" data-i18n="web.mode.open">Reservation = 0 (open)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 data-i18n="web.json.title">.well-known/tdmrep.json</h3>
+          <div class="actions-inline">
+            <button id="web-json-copy" class="btn btn-outline btn-sm" data-i18n="common.copy">Copy</button>
+            <button id="web-json-download" class="btn btn-outline btn-sm" data-i18n="common.download">Download</button>
+          </div>
+        </div>
+        <pre id="web-json-output" class="codeblock"></pre>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 data-i18n="web.policy.title">tdm-policy.html</h3>
+          <div class="actions-inline">
+            <button id="web-policy-copy" class="btn btn-outline btn-sm" data-i18n="common.copy">Copy</button>
+            <button id="web-policy-download" class="btn btn-outline btn-sm" data-i18n="common.download">Download</button>
+          </div>
+        </div>
+        <pre id="web-policy-output" class="codeblock"></pre>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 data-i18n="web.headers.title">Server headers (Nginx / Apache / Netlify)</h3>
+          <div class="actions-inline">
+            <button id="web-headers-copy" class="btn btn-outline btn-sm" data-i18n="common.copy">Copy</button>
+          </div>
+        </div>
+        <pre id="web-headers-output" class="codeblock"></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p class="footer-note" data-i18n="footer.note">100% browser-local for indie publishers, authors &amp; legal teams. Need server-side Hotfolder / Switch / pdfToolbox automation? Pair with enterprise prepress pipelines.</p>
+    <p class="footer-links">
+      <a href="https://destinations.velvetjourneys.online/work-with-me/" target="_blank" rel="noopener" data-i18n="footer.brand">Velvet Studio</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://velvetjourneys.github.io/kdp-preflight-inspector/" target="_blank" rel="noopener">KDP Pre-Flight Inspector</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://velvetjourneys.github.io/amazon-aplus-simulator/" target="_blank" rel="noopener">Amazon A+ Mobile Simulator</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://velvetjourneys.github.io/amazon-listing-suppression-guard/" target="_blank" rel="noopener">Amazon Listing Suppression Guard</a>
+      <span aria-hidden="true">·</span>
+      <a href="legal.html#terms">Terms</a>
+      <span aria-hidden="true">·</span>
+      <a href="legal.html#privacy">Privacy</a>
+      <span aria-hidden="true">·</span>
+      <a href="legal.html#refund">14-Day Refund</a>
+    </p>
+  </footer>
+
+  <!-- ============ DIALOGS ============ -->
+  <dialog id="pro-modal" class="modal" aria-labelledby="pro-modal-title">
+    <div class="modal-inner">
+      <h3 id="pro-modal-title" data-i18n="pro.modal.title">Unlock Pro — $29 One-Time</h3>
+      <p class="modal-body" data-i18n="pro.modal.body">One license key unlocks unlimited PDF &amp; EPUB injections plus multi-file batch mode. Everything runs locally in your browser — no account, no upload.</p>
+      <ul class="modal-list">
+        <li data-i18n="pro.modal.feat1">Unlimited injections (no 2-file cap)</li>
+        <li data-i18n="pro.modal.feat2">Batch 2–500 PDFs or EPUBs → single ZIP + audit report</li>
+        <li data-i18n="pro.modal.feat3">Lifetime key, offline activation</li>
+      </ul>
+      <div class="field">
+        <label class="field-label" for="license-input" data-i18n="pro.modal.key">License key</label>
+        <input type="text" id="license-input" class="input input-license" autocomplete="off" spellcheck="false"
+               data-i18n-attr="placeholder|pro.modal.key.ph" placeholder="TDM-PRO-XXXX-XXXX-XXXX">
+        <span class="field-hint" id="license-hint" role="status"></span>
+      </div>
+      <div class="modal-actions">
+        <a id="pro-buy" class="btn btn-primary" href="https://destinations.velvetjourneys.online/work-with-me/#tdmrep-pro" target="_blank" rel="noopener" data-i18n="pro.modal.buy">Get Pro License</a>
+        <button id="license-activate" class="btn btn-accent" data-i18n="pro.modal.activate">Activate</button>
+        <button id="pro-close" class="btn btn-ghost" data-i18n="common.close">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="limit-modal" class="modal" aria-labelledby="limit-modal-title">
+    <div class="modal-inner">
+      <h3 id="limit-modal-title" data-i18n="limit.title">Free fix limit reached</h3>
+      <p class="modal-body" data-i18n="limit.body">You've used your 2 free fixes. Unlock Pro ($29 one-time) for unlimited injections and multi-file batch mode.</p>
+      <div class="modal-actions">
+        <button id="limit-unlock" class="btn btn-accent" data-i18n="app.unlock">Unlock Pro ($29)</button>
+        <button id="limit-close" class="btn btn-ghost" data-i18n="common.close">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="confirm-modal" class="modal" aria-labelledby="confirm-title">
+    <div class="modal-inner">
+      <h3 id="confirm-title"></h3>
+      <p class="modal-body" id="confirm-body"></p>
+      <div class="modal-actions">
+        <button id="confirm-ok" class="btn btn-primary" data-i18n="common.ok">OK</button>
+        <button id="confirm-cancel" class="btn btn-ghost" data-i18n="common.cancel">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
