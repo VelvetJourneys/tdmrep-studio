@@ -997,6 +997,18 @@
     const ab = await new Response(stream).arrayBuffer();
     return new Uint8Array(ab);
   }
+  async function inflateZlib(bytes) {
+    const ds = new DecompressionStream('deflate');
+    const stream = new Blob([bytes]).stream().pipeThrough(ds);
+    const ab = await new Response(stream).arrayBuffer();
+    return new Uint8Array(ab);
+  }
+  async function deflateZlib(bytes) {
+    const cs = new CompressionStream('deflate');
+    const stream = new Blob([bytes]).stream().pipeThrough(cs);
+    const ab = await new Response(stream).arrayBuffer();
+    return new Uint8Array(ab);
+  }
 
   /* ============================================================
      ZIP reader / writer (pure JS, no external lib)
@@ -1174,8 +1186,12 @@
     }
 
     // Cross-reference stream entries: /W [1 4 2] -> type(1) offset(4) gen(2),
-    // big-endian per ISO 32000-1. Entry 0 is free, object n is in-use.
-    const size = maxNum + 1;
+    // big-endian per ISO 32000-1. Entry 0 is free, object n is in-use, and the
+    // xref stream object itself is indexed at xrefNum.
+    const xrefNum = maxNum + 1;
+    const size = xrefNum + 1;
+    const xrefOffset = off;
+    offsets[xrefNum] = xrefOffset;
     const entry = new Uint8Array(size * 7);
     const ev = new DataView(entry.buffer);
     for (let n = 0; n < size; n++) {
@@ -1190,15 +1206,13 @@
         ev.setUint16(p + 5, 0, false);
       }
     }
-    const comp = await deflateRaw(entry);
-    const xrefNum = maxNum + 1;
+    const comp = await deflateZlib(entry);
     const dict = '<< /Type /XRef /Size ' + size + ' /Root 1 0 R /W [1 4 2] /Index [0 ' + size + '] /Length ' + comp.length + ' /Filter /FlateDecode' + (trailerExtra ? ' ' + trailerExtra : '') + ' >>';
     const xrefObj = concatBytes([
       latin1ToBytes(xrefNum + ' 0 obj\n' + dict + '\nstream\n'),
       comp,
       latin1ToBytes('\nendstream\nendobj\n'),
     ]);
-    const xrefOffset = off;
     parts.push(xrefObj);
     parts.push(latin1ToBytes('startxref\n' + xrefOffset + '\n%%EOF\n'));
     return concatBytes(parts);
@@ -1337,14 +1351,70 @@
     const s = bytesToLatin1(bytes);
     const needle = num + ' 0 obj';
     let from = 0;
+    let lastFound = -1;
     while (true) {
       const i = s.indexOf(needle, from);
-      if (i < 0) return -1;
+      if (i < 0) return lastFound;
       const prev = (i === 0) ? '\n' : s[i - 1];
       const next = s[i + needle.length];
-      if (!/[0-9]/.test(prev) && (next === undefined || !/[0-9]/.test(next))) return i;
+      if (!/[0-9]/.test(prev) && (next === undefined || !/[0-9]/.test(next))) lastFound = i;
       from = i + 1;
     }
+  }
+  async function findObjectDict(bytes, num) {
+    const s = bytesToLatin1(bytes);
+    const topIdx = findObject(bytes, num);
+    if (topIdx >= 0) {
+      const d = readDict(s, topIdx);
+      if (d) return d;
+    }
+    // PDF 1.5+ compressed object streams (/Type /ObjStm): scan and decompress
+    let pos = 0;
+    while (true) {
+      const idx = s.indexOf('/ObjStm', pos);
+      if (idx < 0) break;
+      pos = idx + 7;
+      const objStart = s.lastIndexOf(' obj', idx);
+      if (objStart < 0) continue;
+      const streamIdx = s.indexOf('stream', objStart);
+      if (streamIdx < 0) continue;
+      const dictRegion = s.slice(objStart, streamIdx);
+      if (!/\/Type\s*\/ObjStm\b/.test(dictRegion)) continue;
+      const nM = /\/N\s+(\d+)/.exec(dictRegion);
+      const firstM = /\/First\s+(\d+)/.exec(dictRegion);
+      if (!nM || !firstM) continue;
+      const nCount = parseInt(nM[1], 10);
+      const firstOff = parseInt(firstM[1], 10);
+      const isFlate = /\/FlateDecode/.test(dictRegion);
+      let length = null;
+      const lm = /\/Length\s+(\d+)(\s+0\s+R)?/.exec(dictRegion);
+      if (lm && !lm[2]) length = parseInt(lm[1], 10);
+      let dataStart = streamIdx + 6;
+      if (s[dataStart] === '\r') dataStart++;
+      if (s[dataStart] === '\n') dataStart++;
+      if (length == null) {
+        const endStream = s.indexOf('endstream', dataStart);
+        if (endStream < 0) continue;
+        length = endStream - dataStart;
+      }
+      let raw = latin1ToBytes(s.slice(dataStart, dataStart + length));
+      if (isFlate) {
+        try { raw = await inflateZlib(raw); } catch (e) {
+          try { raw = await inflateRaw(raw); } catch (e2) { continue; }
+        }
+      }
+      const dec = bytesToLatin1(raw);
+      const headerTokens = dec.slice(0, firstOff).trim().split(/\s+/);
+      for (let k = 0; k < nCount && (k * 2 + 1) < headerTokens.length; k++) {
+        const oNum = parseInt(headerTokens[k * 2], 10);
+        const oOff = parseInt(headerTokens[k * 2 + 1], 10);
+        if (oNum === num) {
+          const d = readDict(dec, firstOff + oOff);
+          if (d) return d;
+        }
+      }
+    }
+    return null;
   }
   function parseTrailer(s) {
     const eof = s.lastIndexOf('%%EOF');
@@ -1354,6 +1424,7 @@
     const m = /startxref\s+(\d+)/.exec(s.slice(sx, eof));
     if (!m) return null;
     const xrefOffset = parseInt(m[1], 10);
+    const isXrefStream = !/^\s*xref\b/.test(s.slice(xrefOffset, xrefOffset + 20));
 
     // Walk the cross-reference /Prev chain (classic xref tables AND
     // PDF 1.5+ /Type /XRef cross-reference streams) to resolve the
@@ -1392,24 +1463,21 @@
       infoRef: infoRef,
       idRaw: idRaw,
       xrefOffset: xrefOffset,
+      isXrefStream: isXrefStream,
     };
   }
 
   async function findMetadataStream(bytes) {
     const s = bytesToLatin1(bytes);
     let objNum = null;
-    // Resolve via the effective (last) trailer → /Root catalog dict → /Metadata,
-    // so after injection we read the NEWLY appended metadata stream (referenced
-    // by the newest root), not a stale earlier object referenced by a prior root.
+    // Resolve via the effective (last) trailer → /Root catalog dict (top-level or
+    // compressed /ObjStm) → /Metadata, so we read the active metadata stream.
     const trailer = parseTrailer(s);
     if (trailer && trailer.rootNum != null) {
-      const catIdx = findObject(bytes, trailer.rootNum);
-      if (catIdx >= 0) {
-        const catDict = readDict(s, catIdx);
-        if (catDict) {
-          const rm = /\/Metadata\s+(\d+)\s+0\s+R/.exec(catDict);
-          if (rm) objNum = parseInt(rm[1], 10);
-        }
+      const catDict = await findObjectDict(bytes, trailer.rootNum);
+      if (catDict) {
+        const rm = /\/Metadata\s+(\d+)\s+0\s+R/.exec(catDict);
+        if (rm) objNum = parseInt(rm[1], 10);
       }
     }
     if (objNum == null) {
@@ -1439,7 +1507,9 @@
       length = endStream - dataStart;
     }
     let streamBytes = latin1ToBytes(s.slice(dataStart, dataStart + length));
-    if (isFlate) streamBytes = await inflateRaw(streamBytes);
+    if (isFlate) {
+      try { streamBytes = await inflateZlib(streamBytes); } catch (e) { streamBytes = await inflateRaw(streamBytes); }
+    }
     return { bytes: streamBytes, objNum: objNum };
   }
 
@@ -1518,45 +1588,89 @@
     return out;
   }
 
-  function pdfaExtensionBlock() {
+  function pdfaExtensionTdmItem() {
     const p = [];
-    p.push('<rdf:Description rdf:about="" xmlns:pdfaExtension="http://www.aiim.org/pdfa/ns/extension/">');
-    p.push('<pdfaExtension:schemas>');
-    p.push('<rdf:Bag>');
-    p.push('<rdf:li rdf:parseType="Resource">');
-    p.push('<pdfaSchema:schema xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#">TDMRep Schema</pdfaSchema:schema>');
-    p.push('<pdfaSchema:namespaceURI xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#">' + CONFIG.TDM_NS + '</pdfaSchema:namespaceURI>');
-    p.push('<pdfaSchema:prefix xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#">tdm</pdfaSchema:prefix>');
-    p.push('<pdfaSchema:property xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#">');
+    p.push('<rdf:li rdf:parseType="Resource" xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#" xmlns:pdfaProperty="http://www.aiim.org/pdfa/ns/property#">');
+    p.push('<pdfaSchema:schema>W3C TDM Reservation Protocol</pdfaSchema:schema>');
+    p.push('<pdfaSchema:namespaceURI>' + CONFIG.TDM_NS + '</pdfaSchema:namespaceURI>');
+    p.push('<pdfaSchema:prefix>tdm</pdfaSchema:prefix>');
+    p.push('<pdfaSchema:property>');
     p.push('<rdf:Seq>');
     p.push('<rdf:li rdf:parseType="Resource">');
-    p.push('<pdfaSchema:name xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#">reservation</pdfaSchema:name>');
-    p.push('<pdfaSchema:valueType xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#">Text</pdfaSchema:valueType>');
-    p.push('<pdfaSchema:category xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#">external</pdfaSchema:category>');
-    p.push('<pdfaSchema:description xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#">TDM reservation flag</pdfaSchema:description>');
+    p.push('<pdfaProperty:name>reservation</pdfaProperty:name>');
+    p.push('<pdfaProperty:valueType>Integer</pdfaProperty:valueType>');
+    p.push('<pdfaProperty:category>external</pdfaProperty:category>');
+    p.push('<pdfaProperty:description>TDM reservation flag (0 or 1)</pdfaProperty:description>');
     p.push('</rdf:li>');
     p.push('<rdf:li rdf:parseType="Resource">');
-    p.push('<pdfaSchema:name xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#">policy</pdfaSchema:name>');
-    p.push('<pdfaSchema:valueType xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#">URL</pdfaSchema:valueType>');
-    p.push('<pdfaSchema:category xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#">external</pdfaSchema:category>');
-    p.push('<pdfaSchema:description xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#">TDM policy URL</pdfaSchema:description>');
+    p.push('<pdfaProperty:name>policy</pdfaProperty:name>');
+    p.push('<pdfaProperty:valueType>URI</pdfaProperty:valueType>');
+    p.push('<pdfaProperty:category>external</pdfaProperty:category>');
+    p.push('<pdfaProperty:description>TDM policy URL</pdfaProperty:description>');
     p.push('</rdf:li>');
     p.push('</rdf:Seq>');
     p.push('</pdfaSchema:property>');
     p.push('</rdf:li>');
+    return p.join('\n');
+  }
+
+  function pdfaExtensionBlock() {
+    const p = [];
+    p.push('<rdf:Description rdf:about="" xmlns:pdfaExtension="http://www.aiim.org/pdfa/ns/extension/" xmlns:pdfaSchema="http://www.aiim.org/pdfa/ns/schema#" xmlns:pdfaProperty="http://www.aiim.org/pdfa/ns/property#">');
+    p.push('<pdfaExtension:schemas>');
+    p.push('<rdf:Bag>');
+    p.push(pdfaExtensionTdmItem());
     p.push('</rdf:Bag>');
     p.push('</pdfaExtension:schemas>');
     p.push('</rdf:Description>');
     return p.join('\n');
   }
 
+  // Remove only an existing TDMRep <rdf:li> entry inside <pdfaExtension:schemas>
+  // while preserving all other extension schemas (e.g. pdfuaid, fx/ZUGFeRD).
+  function stripExistingTdmExtensionEntry(xml) {
+    const nsIdx = xml.indexOf(CONFIG.TDM_NS);
+    if (nsIdx < 0) return xml;
+    const extStart = xml.indexOf('<pdfaExtension:schemas');
+    const extEnd = extStart >= 0 ? xml.indexOf('</pdfaExtension:schemas>', extStart) : -1;
+    if (extStart < 0 || extEnd < 0 || nsIdx < extStart || nsIdx > extEnd) return xml;
+    // Walk backward to the enclosing <rdf:li that is a direct child of <rdf:Bag>
+    const bagStart = xml.indexOf('<rdf:Bag', extStart);
+    if (bagStart < 0 || bagStart > nsIdx) return xml;
+    const bagOpenEnd = xml.indexOf('>', bagStart) + 1;
+    // Scan direct <rdf:li> children of this <rdf:Bag> using balanced depth
+    const tagRe = /<(\/?)rdf:li\b[^>]*>/gi;
+    tagRe.lastIndex = bagOpenEnd;
+    let depth = 0, itemStart = -1;
+    let m;
+    while ((m = tagRe.exec(xml)) !== null) {
+      if (m.index > extEnd) break;
+      const isClose = m[1] === '/';
+      if (!isClose) {
+        if (depth === 0) itemStart = m.index;
+        depth++;
+      } else {
+        depth--;
+        if (depth === 0 && itemStart >= 0) {
+          const itemEnd = m.index + m[0].length;
+          const chunk = xml.slice(itemStart, itemEnd);
+          if (chunk.indexOf(CONFIG.TDM_NS) >= 0) {
+            return xml.slice(0, itemStart) + xml.slice(itemEnd);
+          }
+          itemStart = -1;
+        }
+      }
+    }
+    return xml;
+  }
+
   // Build an XMP packet for the given opts, MERGING into any existing XMP so
-  // that dc:title / dc:creator / pdfaid:part / pdfx:* / xmp:CreatorTool and
-  // other publisher metadata are preserved (never destroyed) while existing
-  // tdm:reservation / tdm:policy / pdfaExtension:schemas are replaced cleanly.
+  // that dc:title / dc:creator / pdfaid:part / pdfuaid:* / xmp:ModifyDate and
+  // other publisher metadata & extension schemas are preserved (never destroyed)
+  // while tdm:reservation / tdm:policy / TDM pdfaExtension entry are updated cleanly.
   function buildXmpPacket(opts, existingXmp) {
     const reservation = String(opts.reservation);
-    const policyEsc = escapeXml(opts.policyUrl);
+    const policyEsc = opts.policyUrl ? escapeXml(opts.policyUrl) : '';
 
     let xpacketBegin = '<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>';
     let xmpOpen = '<x:xmpmeta xmlns:x="adobe:ns:meta/">';
@@ -1584,15 +1698,30 @@
     }
 
     // Strip structural break-out sequences so a hostile XMP cannot escape the
-    // <rdf:RDF>/<x:xmpmeta>/<?xpacket> wrapper we rebuild, and remove existing
-    // tdm / pdfaExtension so re-injection never duplicates them.
+    // <rdf:RDF>/<x:xmpmeta>/<?xpacket> wrapper we rebuild, and remove only prior
+    // tdm properties + prior TDMRep extension schema entry so re-injection is idempotent.
     inner = inner
       .replace(/<\?xpacket[^?]*\?>/gi, '')
       .replace(/<\/?rdf:RDF[^>]*>/gi, '')
       .replace(/<\/?x:xmpmeta[^>]*>/gi, '')
       .replace(/<tdm:reservation[\s\S]*?<\/tdm:reservation>/gi, '')
-      .replace(/<tdm:policy[\s\S]*?<\/tdm:policy>/gi, '')
-      .replace(/<pdfaExtension:schemas[\s\S]*?<\/pdfaExtension:schemas>/gi, '');
+      .replace(/<tdm:policy[\s\S]*?<\/tdm:policy>/gi, '');
+    inner = stripExistingTdmExtensionEntry(inner);
+
+    // If an existing <pdfaExtension:schemas> block is present, merge our TDM
+    // <rdf:li> directly into its <rdf:Bag> so existing schemas (e.g. pdfuaid) survive.
+    let mergedPdfaExt = false;
+    if (opts.includePdfaExt && /<pdfaExtension:schemas\b/i.test(inner)) {
+      const extStart = inner.search(/<pdfaExtension:schemas\b/i);
+      const extEnd = inner.indexOf('</pdfaExtension:schemas>', extStart);
+      if (extStart >= 0 && extEnd > extStart) {
+        const bagClose = inner.lastIndexOf('</rdf:Bag>', extEnd);
+        if (bagClose > extStart) {
+          inner = inner.slice(0, bagClose) + '\n' + pdfaExtensionTdmItem() + '\n' + inner.slice(bagClose);
+          mergedPdfaExt = true;
+        }
+      }
+    }
 
     const hasPdfaid = /<pdfaid:(part|conformance)\b/i.test(inner);
 
@@ -1602,7 +1731,7 @@
     parts.push(rdfOpen);
     parts.push('<rdf:Description rdf:about="" xmlns:tdm="' + CONFIG.TDM_NS + '">');
     parts.push('<tdm:reservation>' + reservation + '</tdm:reservation>');
-    parts.push('<tdm:policy>' + policyEsc + '</tdm:policy>');
+    if (policyEsc) parts.push('<tdm:policy>' + policyEsc + '</tdm:policy>');
     parts.push('</rdf:Description>');
     if (opts.includePdfaExt && !hasPdfaid && (opts.pdfaPart || opts.pdfaConformance)) {
       parts.push('<rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/">');
@@ -1610,7 +1739,7 @@
       if (opts.pdfaConformance) parts.push('<pdfaid:conformance>' + opts.pdfaConformance + '</pdfaid:conformance>');
       parts.push('</rdf:Description>');
     }
-    if (opts.includePdfaExt) parts.push(pdfaExtensionBlock());
+    if (opts.includePdfaExt && !mergedPdfaExt) parts.push(pdfaExtensionBlock());
     if (inner.trim()) parts.push(inner.trim());
     parts.push('</rdf:RDF>');
     parts.push('</x:xmpmeta>');
@@ -1626,21 +1755,17 @@
     const rootNum = trailer.rootNum;
     const oldSize = trailer.size;
 
-    const catIdx = findObject(bytes, rootNum);
-    if (catIdx < 0) throw new Error('catalog not found');
-    const dict = readDict(s, catIdx);
-    if (!dict) throw new Error('catalog dict');
+    const dict = await findObjectDict(bytes, rootNum);
+    if (!dict) throw new Error('catalog not found');
 
     const inner = dict.replace(/\/Metadata\s+\d+\s+\d+\s+R/g, '').replace(/^<<\s*/, '').replace(/\s*>>\s*$/, '');
-    // In PDF 1.5+ cross-reference-stream PDFs the xref stream object itself is
-    // numbered /Size (one past the highest indexed object), so /Size is NOT the
-    // next free object number. Advance past any object that already exists.
+    // Allocate fresh object numbers past /Size (and past any existing top-level
+    // objects in case a generator emitted an object numbered /Size).
     let newCatalogNum = oldSize;
-    let newMetaNum = oldSize + 1;
-    while (findObject(bytes, newCatalogNum) >= 0 || findObject(bytes, newMetaNum) >= 0) {
+    while (findObject(bytes, newCatalogNum) >= 0 || findObject(bytes, newCatalogNum + 1) >= 0 || findObject(bytes, newCatalogNum + 2) >= 0) {
       newCatalogNum++;
-      newMetaNum++;
     }
+    const newMetaNum = newCatalogNum + 1;
     const newCatalogBody = '<< ' + inner.trim() + ' /Metadata ' + newMetaNum + ' 0 R >>';
 
     // Read any existing XMP stream (resolved via the effective root) so we can
@@ -1677,13 +1802,38 @@
     const newMetaOffset = off; off += newMetaBytes.length;
     const xrefOffset = off;
 
+    let extra = '';
+    if (trailer.infoRef != null) extra += ' /Info ' + trailer.infoRef + ' 0 R';
+    if (trailer.idRaw) extra += ' /ID ' + trailer.idRaw;
+
+    // ISO 32000-1 §7.5.8.4 & PDF/A-2b: when the source PDF uses a cross-reference
+    // stream (/Type /XRef), the incremental update MUST also use a /Type /XRef stream.
+    if (trailer.isXrefStream) {
+      const newXrefNum = newMetaNum + 1;
+      const newSize = newXrefNum + 1;
+      const entry = new Uint8Array(3 * 7);
+      const ev = new DataView(entry.buffer);
+      const offs = [newCatOffset, newMetaOffset, xrefOffset];
+      for (let i = 0; i < 3; i++) {
+        const p = i * 7;
+        ev.setUint8(p, 1);
+        ev.setUint32(p + 1, offs[i], false);
+        ev.setUint16(p + 5, 0, false);
+      }
+      const comp = await deflateZlib(entry);
+      const xrefDict = '<< /Type /XRef /Size ' + newSize + ' /Root ' + newCatalogNum + ' 0 R /Prev ' + trailer.xrefOffset + extra + ' /W [1 4 2] /Index [' + newCatalogNum + ' 3] /Filter /FlateDecode /Length ' + comp.length + ' >>';
+      const xrefObj = concatBytes([
+        latin1ToBytes(newXrefNum + ' 0 obj\n' + xrefDict + '\nstream\n'),
+        comp,
+        latin1ToBytes('\nendstream\nendobj\nstartxref\n' + xrefOffset + '\n%%EOF\n'),
+      ]);
+      return concatBytes([baseBytes, newCatBytes, newMetaBytes, xrefObj]);
+    }
+
     let xref = 'xref\n0 1\n0000000000 65535 f \n';
     xref += newCatalogNum + ' 2\n';
     xref += String(newCatOffset).padStart(10, '0') + ' 00000 n \n';
     xref += String(newMetaOffset).padStart(10, '0') + ' 00000 n \n';
-    let extra = '';
-    if (trailer.infoRef != null) extra += ' /Info ' + trailer.infoRef + ' 0 R';
-    if (trailer.idRaw) extra += ' /ID ' + trailer.idRaw;
     xref += 'trailer\n<< /Size ' + (newMetaNum + 1) + ' /Root ' + newCatalogNum + ' 0 R /Prev ' + trailer.xrefOffset + extra + ' >>\n';
     xref += 'startxref\n' + xrefOffset + '\n%%EOF\n';
 
