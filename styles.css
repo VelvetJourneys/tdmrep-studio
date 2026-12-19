@@ -676,3 +676,56 @@ iframe[name^="paddle_frame"],
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Independent veraPDF verification strip */
+.proof-strip {
+  max-width: 1120px;
+  margin: 24px auto 0;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+}
+.proof-strip:hover {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-soft);
+}
+.proof-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pass);
+  background: var(--pass-bg);
+  border: 1px solid var(--pass-border);
+  white-space: nowrap;
+}
+.proof-quote {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.proof-author {
+  font-size: 13.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.proof-author a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .proof-strip { margin: 18px 12px 0; padding: 12px 14px; }
+  .proof-author { white-space: normal; }
+}
