@@ -1938,7 +1938,7 @@
         out.opfValid = /<package[\s>]/i.test(opf) && /<metadata[\s>]/i.test(opf);
         out.reservation = parseOpfMeta(opf, 'reservation');
         out.policy = parseOpfMeta(opf, 'policy');
-        out.prefixDeclared = /prefix\s*=\s*["'][^"']*tdm:\s*http:\/\/www\.w3\.org\/ns\/tdmrep\//i.test(opf);
+        out.prefixDeclared = /prefix\s*=\s*["'][^"']*tdm:\s*http:\/\/www\.w3\.org\/ns\/tdmrep[#\/]/i.test(opf);
       }
     }
     out.checks.opf = out.opfFound ? (out.opfValid ? 'pass' : 'fail') : 'fail';
@@ -1970,12 +1970,12 @@
     out = out.replace(/<meta\b[^>]*property=["']tdm:(reservation|policy)["'][^>]*\/>/gi, '');
     out = out.replace(/<package\b([^>]*)>/i, function (full, attrs) {
       if (/prefix\s*=/.test(attrs)) {
-        if (/tdm:\s*http:\/\/www\.w3\.org\/ns\/tdmrep\//i.test(attrs)) return full;
+        if (/tdm:\s*http:\/\/www\.w3\.org\/ns\/tdmrep[#\/]/i.test(attrs)) return full;
         return '<package' + attrs.replace(/(prefix\s*=\s*["'])([^"']*)(["'])/i, function (m2, p1, p2, p3) {
-          return p1 + p2 + (p2 ? ' ' : '') + 'tdm: http://www.w3.org/ns/tdmrep/' + p3;
+          return p1 + p2 + (p2 ? ' ' : '') + 'tdm: http://www.w3.org/ns/tdmrep#' + p3;
         }) + '>';
       }
-      return '<package prefix="tdm: http://www.w3.org/ns/tdmrep/"' + attrs + '>';
+      return '<package prefix="tdm: http://www.w3.org/ns/tdmrep#"' + attrs + '>';
     });
     const meta = '\n  <meta property="tdm:reservation">' + reservation + '</meta>\n  <meta property="tdm:policy">' + escapeXml(policyUrl) + '</meta>';
     if (/<metadata\b[^>]*>[\s\S]*?<\/metadata>/i.test(out)) {
