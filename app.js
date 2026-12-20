@@ -2625,6 +2625,48 @@
       el('license-hint').textContent = '';
     });
 
+    // team license email copy helper (works even without a default mail client)
+    (function () {
+      const emailAddr = 'contact@velvetjourneys.online';
+      const copyBtn = el('team-email-copy');
+      const emailLink = el('team-email-link');
+      let resetTimer = null;
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+        document.body.removeChild(ta);
+      }
+
+      async function copyTeamEmail() {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(emailAddr);
+          } else {
+            fallbackCopy(emailAddr);
+          }
+        } catch (e) {
+          fallbackCopy(emailAddr);
+        }
+        if (copyBtn) {
+          copyBtn.textContent = 'Copied ✓';
+          clearTimeout(resetTimer);
+          resetTimer = setTimeout(function () {
+            copyBtn.textContent = 'Copy';
+          }, 2000);
+        }
+      }
+
+      if (copyBtn) copyBtn.addEventListener('click', copyTeamEmail);
+      if (emailLink) emailLink.addEventListener('click', copyTeamEmail);
+    })();
+
     // limit modal
     el('limit-unlock').addEventListener('click', function () {
       el('limit-modal').close();
