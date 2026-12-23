@@ -1,0 +1,25 @@
+# TDMRep AI Opt-Out Studio
+
+> 100% browser-local PDF, PDF/A, and EPUB 3 W3C TDMRep AI opt-out inspector and binary patcher for EU AI Act Article 53 and German § 44b UrhG. Zero file uploads, strict `default-src 'none'` CSP.
+
+- **URL:** https://tdmrep.velvetjourneys.online/
+- **Author:** Velvet Studio (https://destinations.velvetjourneys.online/work-with-me/)
+- **Languages:** English (en), German (de), French (fr), Spanish (es), Italian (it), Polish (pl)
+- **Privacy:** 100% client-side vanilla JavaScript; manuscripts and PDFs never leave the user's browser.
+
+## What It Does
+- **PDF & PDF/A Patcher:** Appends ISO 32000-1 incremental updates (supports classic xref tables, PDF 1.5+ `/Type /XRef` streams, and `/ObjStm` catalogs) without rewriting page content. Merges existing XMP (`dc:title`, `pdfaid`, `pdfuaid`, `xmp:ModifyDate`) and emits the required `pdfaExtension:schemas` declarations (`Integer` for `tdm:reservation`, `URI` for `tdm:policy`).
+- **EPUB 3 Patcher:** Updates `package.opf` with W3C TDMRep §6.5 `prefix="tdm: http://www.w3.org/ns/tdmrep#"` and `<meta property="tdm:reservation">1</meta>` while preserving uncompressed `mimetype` as ZIP entry #0 (`STORE`).
+- **Website Kit:** Generates `.well-known/tdmrep.json` and HTTP header snippets for Nginx, Apache, and Netlify.
+- **Verification:** Independently verified on a Postext PDF/A-2b + PDF/UA-1 specimen in `veraPDF 1.28.2 (-f 2b)`: 144/144 rules, 12,619/12,619 checks, 0 failures.
+
+## Pricing
+- **Free Tier:** Unlimited 7-point audits + 2 real file patches (no signup).
+- **Solo Pro ($29 one-time):** Unlimited single files + batch ZIP patching up to 500 PDFs or EPUBs + offline license key.
+- **Team / Publisher License ($149 one-time, 5 seats):** https://contra.com/s/RgOU3UL7-tdm-rep-ai-opt-out-studio-team-publisher-license-5-seats
+
+## Technical Articles
+- English deep dive (Dev.to): https://dev.to/abduraman_umerov/patching-pdf-15-xref-streams-and-epub-3-opf-files-for-w3c-tdmrep-eu-ai-act-art-53-in-100-c91
+- German guide (§ 44b UrhG, Dev.to): https://dev.to/abduraman_umerov/ss-44b-urhg-eu-ai-act-art-53-w3c-tdmrep-direkt-in-pdfa-und-epub-3-einbetten-ohne-upload-28m3
+- Engineering blog (Hashnode): https://velvetstudio.hashnode.dev/
+- Legal / Terms / Refund: https://tdmrep.velvetjourneys.online/legal.html

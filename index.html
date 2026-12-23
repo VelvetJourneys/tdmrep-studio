@@ -22,6 +22,87 @@
   <title>TDMRep AI Opt-Out Studio — Velvet Studio</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "TDMRep AI Opt-Out Studio",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Web Browser",
+        "url": "https://tdmrep.velvetjourneys.online/",
+        "description": "100% browser-local PDF, PDF/A, and EPUB 3 W3C TDMRep AI opt-out inspector and patcher for EU AI Act Article 53 and German § 44b UrhG. Zero file uploads, ISO 32000-1 incremental XMP updates, veraPDF 144/144 verified.",
+        "inLanguage": ["en", "de", "fr", "es", "it", "pl"],
+        "author": {
+          "@type": "Organization",
+          "name": "Velvet Studio",
+          "url": "https://destinations.velvetjourneys.online/work-with-me/"
+        },
+        "offers": [
+          {
+            "@type": "Offer",
+            "name": "Free Tier",
+            "price": "0",
+            "priceCurrency": "USD",
+            "description": "Unlimited 7-point audits and 2 real PDF or EPUB 3 patches with no signup."
+          },
+          {
+            "@type": "Offer",
+            "name": "Solo Pro (Lifetime)",
+            "price": "29",
+            "priceCurrency": "USD",
+            "description": "Unlimited single files and batch ZIP patching up to 500 PDFs or EPUBs."
+          },
+          {
+            "@type": "Offer",
+            "name": "Team / Publisher License (5 Seats)",
+            "price": "149",
+            "priceCurrency": "USD",
+            "description": "One-time 5-seat team license paid via Contra or invoice."
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Does TDMRep AI Opt-Out Studio upload my PDF or EPUB files to a server?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. All PDF, PDF/A, and EPUB 3 parsing and binary patching run 100% locally in your browser under a strict default-src 'none' Content Security Policy. Unreleased manuscripts never leave your machine."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does the patched PDF still pass PDF/A validation in veraPDF?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The patcher appends a clean ISO 32000-1 incremental update (supporting classic xref tables and PDF 1.5+ /Type /XRef streams), merges existing XMP/pdfaid/pdfuaid metadata, and embeds the PDF/A extension schema. Verified 144/144 rules in veraPDF 1.28.2 (-f 2b)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why is robots.txt not enough under EU AI Act Article 53 and § 44b UrhG?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "robots.txt only applies while a file sits on your web server. Once a PDF or EPUB is downloaded, distributed to bookstores, or mirrored, only embedded W3C TDMRep metadata (tdm:reservation = 1 and tdm:policy) travels inside the file."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How much does TDMRep AI Opt-Out Studio cost?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Unlimited 7-point audits and 2 real file patches are free with no signup. Solo Pro is $29 one-time for unlimited fixes and batch ZIP processing up to 500 files. A 5-seat Team / Publisher License is $149 one-time via Contra or invoice."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#main" data-i18n="a11y.skip">Skip to content</a>
@@ -372,6 +453,26 @@
     <p class="proof-quote">“PASS: 144/144 rules, 12,619/12,619 checks, 0 failures. Byte-for-byte clean incremental append with existing pdfuaid schema intact.”</p>
     <span class="proof-author">— Ignacio Ferro Picón, creator of <a href="https://postext.dev" target="_blank" rel="noopener">Postext</a></span>
   </aside>
+
+  <section class="faq-section" aria-labelledby="faq-heading">
+    <h2 id="faq-heading">Frequently Asked Questions</h2>
+    <details class="faq-item">
+      <summary>Does TDMRep AI Opt-Out Studio upload my PDF or EPUB files to a server?</summary>
+      <p>No. All PDF, PDF/A, and EPUB 3 parsing and binary patching run 100% locally in your browser under a strict <code>default-src 'none'</code> Content Security Policy. Unreleased manuscripts never leave your machine.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Does the patched PDF still pass PDF/A validation in veraPDF?</summary>
+      <p>Yes. The patcher appends a clean ISO 32000-1 incremental update (supporting classic xref tables and PDF 1.5+ <code>/Type /XRef</code> streams), merges existing XMP/<code>pdfaid</code>/<code>pdfuaid</code> metadata, and embeds the PDF/A extension schema. Verified 144/144 rules in <code>veraPDF 1.28.2 (-f 2b)</code>.</p>
+    </details>
+    <details class="faq-item">
+      <summary>Why is robots.txt not enough under EU AI Act Article 53 and § 44b UrhG?</summary>
+      <p><code>robots.txt</code> only applies while a file sits on your web server. Once a PDF or EPUB is downloaded, distributed to bookstores, or mirrored, only embedded W3C TDMRep metadata (<code>tdm:reservation = 1</code> and <code>tdm:policy</code>) travels inside the file.</p>
+    </details>
+    <details class="faq-item">
+      <summary>How much does TDMRep AI Opt-Out Studio cost?</summary>
+      <p>Unlimited 7-point audits and 2 real file patches are free with no signup. Solo Pro is $29 one-time for unlimited fixes and batch ZIP processing up to 500 files. A 5-seat Team / Publisher License is $149 one-time via Contra or invoice.</p>
+    </details>
+  </section>
 
   <footer class="footer">
     <p class="footer-note">

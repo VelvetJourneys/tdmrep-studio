@@ -713,3 +713,62 @@ iframe[name^="paddle_frame"],
   .proof-strip { margin: 18px 12px 0; padding: 12px 14px; }
   .proof-author { white-space: normal; }
 }
+
+/* ---------- FAQ (Rule #12 flat architectural) ---------- */
+.faq-section {
+  max-width: 1120px;
+  margin: 28px auto 0;
+  padding: 20px 18px 6px;
+  border-top: 2px solid var(--text);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.faq-section h2 {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0 0 12px;
+  color: var(--text);
+}
+.faq-item {
+  border-top: 1px solid var(--border);
+  padding: 0;
+  border-radius: 0;
+}
+.faq-item summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after {
+  content: "+";
+  font-family: var(--mono);
+  font-size: 16px;
+  color: var(--muted);
+  flex: none;
+}
+.faq-item[open] summary::after { content: "−"; color: var(--accent); }
+.faq-item summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.faq-item p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 78ch;
+}
+.faq-item code {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--text);
+}
+@media (max-width: 600px) {
+  .faq-section { margin: 20px 12px 0; padding: 16px 14px 4px; }
+}
