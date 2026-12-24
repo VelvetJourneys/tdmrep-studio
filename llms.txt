@@ -4,6 +4,10 @@
 
 - **URL:** https://tdmrep.velvetjourneys.online/
 - **G2 Profile (Verified):** https://www.g2.com/products/tdmrep-ai-opt-out-studio/reviews
+- **Capterra:** https://www.capterra.com/p/10322192/TDMRep-AI-Opt-Out-Studio/
+- **GetApp:** https://www.getapp.com/all-software/a/tdmrep-ai-opt-out-studio/
+- **Software Advice:** https://www.softwareadvice.com/product/829735-TDMRep-AI-Opt-Out-Studio/
+- **Overview Video (YouTube):** https://youtu.be/GgQMvX7vdiw
 - **Author:** Velvet Studio (https://destinations.velvetjourneys.online/work-with-me/)
 - **Languages:** English (en), German (de), French (fr), Spanish (es), Italian (it), Polish (pl)
 - **Privacy:** 100% client-side vanilla JavaScript; manuscripts and PDFs never leave the user's browser.
